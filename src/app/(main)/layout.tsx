@@ -46,22 +46,22 @@ export default function MainLayout({
           </div>
         </SidebarFooter>
       </Sidebar>
-      <SidebarSheet>
-        <SidebarSheetContent>
-            <SidebarHeader>
-                <Button variant="ghost" className="flex items-center gap-2 justify-start">
-                    <BrainCircuit className="w-6 h-6 text-primary" />
-                    <span className="font-bold text-lg">LifeOS</span>
-                </Button>
-            </SidebarHeader>
-            <SidebarContent>
-                <MainNav />
-            </SidebarContent>
-        </SidebarSheetContent>
-      </SidebarSheet>
       <SidebarInset>
-        <Header />
-        <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        <SidebarSheet>
+          <Header />
+          <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+          <SidebarSheetContent>
+              <SidebarHeader>
+                  <Button variant="ghost" className="flex items-center gap-2 justify-start">
+                      <BrainCircuit className="w-6 h-6 text-primary" />
+                      <span className="font-bold text-lg">LifeOS</span>
+                  </Button>
+              </SidebarHeader>
+              <SidebarContent>
+                  <MainNav />
+              </SidebarContent>
+          </SidebarSheetContent>
+        </SidebarSheet>
       </SidebarInset>
     </SidebarProvider>
   );
