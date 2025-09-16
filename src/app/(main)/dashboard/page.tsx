@@ -1,7 +1,6 @@
 import { Clock } from '@/components/dashboard/clock';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { trackers, Tracker } from '@/lib/constants';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export default function DashboardPage() {

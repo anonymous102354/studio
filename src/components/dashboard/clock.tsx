@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Skeleton } from '../ui/skeleton';
 
 export function Clock() {
   const [date, setDate] = useState<Date | null>(null);
@@ -12,23 +11,14 @@ export function Clock() {
     return () => clearInterval(timerId);
   }, []);
 
-  if (!date) {
-    return (
-      <div className="text-muted-foreground">
-        <Skeleton className="h-14 w-48 mb-2" />
-        <Skeleton className="h-6 w-32" />
-      </div>
-    );
-  }
-
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const day = date.toLocaleDateString([], { weekday: 'long' });
-  const fullDate = date.toLocaleDateString([], { month: 'long', day: 'numeric' });
+  const time = date ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+  const day = date ? date.toLocaleDateString([], { weekday: 'long' }) : 'Loading...';
+  const fullDate = date ? date.toLocaleDateString([], { month: 'long', day: 'numeric' }) : '';
 
   return (
     <div className="text-muted-foreground">
-      <div className="text-5xl font-bold text-foreground">{time}</div>
-      <div>{day}, {fullDate}</div>
+      <div className="text-5xl font-bold text-foreground tabular-nums h-[60px]">{time}</div>
+      <div className="h-6">{day}, {fullDate}</div>
     </div>
   );
 }
