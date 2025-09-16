@@ -3,16 +3,8 @@
 
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@radix-ui/react-collapsible';
 import { Slot } from '@radix-ui/react-slot';
-import {
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-react';
+import { PanelLeftOpen } from 'lucide-react';
 import * as React from 'react';
 import { Button } from './button';
 import { ScrollArea } from './scroll-area';
@@ -20,8 +12,8 @@ import {
   Sheet,
   SheetContent,
   SheetHeader,
-  SheetTitle,
   SheetTrigger,
+  SheetClose,
 } from './sheet';
 import {
   Tooltip,
@@ -36,6 +28,8 @@ type SidebarContextValue = {
   isCollapsible: boolean;
   setIsCollapsed: (value: boolean) => void;
   isInsideSheet: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextValue | undefined>(
@@ -62,6 +56,7 @@ export function SidebarProvider({
   const [isCollapsed, setIsCollapsed] = React.useState(
     isMobile ? true : isCollapsedProp
   );
+  const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
     setIsCollapsed(isMobile);
@@ -75,6 +70,8 @@ export function SidebarProvider({
         isCollapsible,
         setIsCollapsed,
         isInsideSheet: false,
+        open,
+        setOpen,
       }}
     >
       <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
@@ -112,7 +109,7 @@ export const SidebarHeader = React.forwardRef<
       ref={ref}
       className={cn(
         'flex h-16 items-center border-b px-4',
-        isCollapsed ? 'justify-center' : 'justify-between',
+        isCollapsed ? 'justify-center' : '',
         className
       )}
       {...props}
@@ -120,20 +117,6 @@ export const SidebarHeader = React.forwardRef<
   );
 });
 SidebarHeader.displayName = 'SidebarHeader';
-
-export function SidebarHeaderToggle() {
-  const { isCollapsed, setIsCollapsed } = useSidebar();
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setIsCollapsed(!isCollapsed)}
-    >
-      {isCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-      <span className="sr-only">Toggle Sidebar</span>
-    </Button>
-  );
-}
 
 export function SidebarContent({
   className,
@@ -194,10 +177,7 @@ export function SidebarMenuItem({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn('overflow-hidden rounded-md', className)}
-      {...props}
-    />
+    <div className={cn('overflow-hidden rounded-md', className)} {...props} />
   );
 }
 
@@ -209,7 +189,14 @@ export const SidebarMenuButton = React.forwardRef<
     tooltip?: string;
   } & React.ComponentProps<typeof Button>
 >(({ asChild, isActive, tooltip, ...props }, ref) => {
-  const { isCollapsed, isInsideSheet } = useSidebar();
+  const { isCollapsed, isInsideSheet, setOpen } = useSidebar();
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (isInsideSheet) {
+      setOpen(false);
+    }
+    props.onClick?.(e);
+  };
 
   const button = (
     <Button
@@ -220,6 +207,7 @@ export const SidebarMenuButton = React.forwardRef<
         isCollapsed && 'justify-center'
       )}
       {...props}
+      onClick={handleClick}
     />
   );
 
@@ -237,7 +225,6 @@ export const SidebarMenuButton = React.forwardRef<
   const Comp = asChild ? Slot : 'div';
   return <Comp>{button}</Comp>;
 });
-
 SidebarMenuButton.displayName = 'SidebarMenuButton';
 
 export const SidebarTrigger = React.forwardRef<
@@ -245,11 +232,7 @@ export const SidebarTrigger = React.forwardRef<
   React.ComponentProps<typeof Button>
 >((props, ref) => (
   <SheetTrigger ref={ref} asChild {...props}>
-    <Button
-      variant="ghost"
-      size="icon"
-      className="md:hidden"
-    >
+    <Button variant="ghost" size="icon" className="md:hidden">
       <PanelLeftOpen />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
@@ -257,14 +240,12 @@ export const SidebarTrigger = React.forwardRef<
 ));
 SidebarTrigger.displayName = 'SidebarTrigger';
 
-
 export const SidebarSheet = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
+  React.ElementRef<typeof Sheet>,
+  React.ComponentProps<typeof Sheet>
 >(({ ...props }, ref) => {
-  return (
-    <Sheet ref={ref} {...props} />
-  );
+  const { open, setOpen } = useSidebar();
+  return <Sheet ref={ref} open={open} onOpenChange={setOpen} {...props} />;
 });
 SidebarSheet.displayName = 'SidebarSheet';
 
@@ -272,6 +253,26 @@ export const SidebarSheetContent = React.forwardRef<
   React.ElementRef<typeof SheetContent>,
   React.ComponentProps<typeof SheetContent>
 >((props, ref) => {
-  return <SheetContent ref={ref} side="left" {...props} />;
+  const { isMobile } = useSidebar();
+
+  return (
+    <SheetContent ref={ref} side="left" className={cn(props.className, 'p-0')}>
+      <SidebarContext.Provider
+        value={{
+          isMobile,
+          isCollapsed: false,
+          isCollapsible: false,
+          setIsCollapsed: () => {},
+          isInsideSheet: true,
+          open: true,
+          setOpen: () => {},
+        }}
+      >
+        {props.children}
+      </SidebarContext.Provider>
+    </SheetContent>
+  );
 });
 SidebarSheetContent.displayName = 'SidebarSheetContent';
+
+export { SheetClose as SidebarClose };
