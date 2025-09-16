@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const FlashcardSchema = z.object({
+const FlashcardSchema = z.object({
     id: z.string().describe("A unique identifier for the flashcard."),
     front: z.string().describe("The question or term on the front of the flashcard."),
     back: z.string().describe("The answer or definition on the back of the flashcard."),

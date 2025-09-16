@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { studyPlanner } from '@/ai/flows/study-planner';
-import { generateFlashcards, FlashcardSchema } from '@/ai/flows/generate-flashcards';
+import { generateFlashcards } from '@/ai/flows/generate-flashcards';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -30,6 +30,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 
 const manualTaskSchema = z.object({
   task: z.string().min(3, 'Task must be at least 3 characters long.'),
+});
+
+export const FlashcardSchema = z.object({
+    id: z.string(),
+    front: z.string(),
+    back: z.string(),
 });
 
 export type Task = {
