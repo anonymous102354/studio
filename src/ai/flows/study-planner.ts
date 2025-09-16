@@ -27,10 +27,11 @@ const TaskSchema = z.object({
     priority: z.enum(['High', 'Medium', 'Low']).describe('The priority of the task. Determine this based on the perceived importance or complexity of the topic.'),
     dueDate: z.string().describe('A suggested due date for the task in YYYY-MM-DD format, distributed logically over a one-month period from today.'),
     completed: z.boolean().describe('The completion status of the task. This should always be `false` initially.'),
+    estimatedTime: z.number().describe('The estimated time in minutes required to complete the task.'),
 });
 
 const StudyPlannerOutputSchema = z.object({
-  tasks: z.array(TaskSchema).describe('An array of actionable study tasks generated from the syllabus.'),
+  tasks: z.array(TaskSchema).describe('An array of actionable study tasks generated from the syllabus, broken down into subjects, topics, and subtopics.'),
 });
 export type StudyPlannerOutput = z.infer<typeof StudyPlannerOutputSchema>;
 
@@ -44,7 +45,7 @@ const prompt = ai.definePrompt({
   output: {schema: StudyPlannerOutputSchema},
   prompt: `You are an expert academic advisor and study planner. Your role is to take a given syllabus or list of topics and break it down into a structured, actionable study plan.
 
-Analyze the provided syllabus content below. Based on the topics, create a list of specific, manageable study tasks.
+Analyze the provided syllabus content below. Based on the topics, create a list of specific, manageable study tasks. Create a structured tree of Subject -> Topic -> Subtopic.
 
 For each task, you must:
 1.  **Generate a clear, concise title.** For example, instead of "Chapter 1," use "Read Chapter 1: Introduction to Algebra."
@@ -52,6 +53,7 @@ For each task, you must:
 3.  **Determine a priority (High, Medium, Low).** Base this on the topic's foundational nature or complexity. Core concepts should be 'High' priority.
 4.  **Set a realistic due date.** Distribute the tasks logically over the next 30 days from today's date, which is ${new Date().toISOString().split('T')[0]}. Ensure dates are in YYYY-MM-DD format.
 5.  **Set the initial 'completed' status to \`false\`** for all tasks.
+6.  **Provide an estimated study time in minutes** for each task.
 
 Return the response as a JSON object containing an array of these tasks.
 

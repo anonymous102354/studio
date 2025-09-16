@@ -16,7 +16,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 
@@ -31,6 +31,7 @@ export type Task = {
   priority: 'High' | 'Medium' | 'Low';
   dueDate: string;
   completed: boolean;
+  estimatedTime?: number;
 };
 
 
@@ -99,6 +100,7 @@ export default function StudyOSClient() {
       priority: 'Medium',
       dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 3 days from now
       completed: false,
+      estimatedTime: 60,
     };
     setTasks(prev => [newTask, ...prev]);
     manualTaskForm.reset();
@@ -218,6 +220,12 @@ export default function StudyOSClient() {
                                         <Badge variant="outline">{task.subject}</Badge>
                                         <Badge variant={task.priority === 'High' ? 'destructive' : task.priority === 'Medium' ? 'secondary' : 'outline' }>{task.priority}</Badge>
                                         <span>Due: {new Date(task.dueDate).toLocaleDateString()}</span>
+                                        {task.estimatedTime && (
+                                            <div className="flex items-center gap-1">
+                                                <Clock className="h-3 w-3" />
+                                                <span>{task.estimatedTime} min</span>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => deleteTask(task.id)}>
