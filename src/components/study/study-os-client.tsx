@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { studyPlanner } from '@/ai/flows/study-planner';
 import { generateFlashcards } from '@/ai/flows/generate-flashcards';
+import { summarizeNote } from '@/ai/flows/summarize-note';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -17,7 +18,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers, Link as LinkIcon } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers, Link as LinkIcon, FileText } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -27,6 +28,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+
 
 const manualTaskSchema = z.object({
   task: z.string().min(3, 'Task must be at least 3 characters long.'),
@@ -55,6 +58,9 @@ export default function StudyOSClient() {
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [isPending, startTransition] = useTransition();
   const [isFlashcardPending, startFlashcardTransition] = useTransition();
+  const [isSummaryPending, startSummaryTransition] = useTransition();
+  const [showSummaryDialog, setShowSummaryDialog] = useState(false);
+  const [currentSummary, setCurrentSummary] = useState('');
   const { toast } = useToast();
   
   const [syllabusText, setSyllabusText] = useState('');
@@ -146,6 +152,32 @@ export default function StudyOSClient() {
         }
     });
   }
+
+  const handleSummarize = () => {
+    if (!syllabusText.trim()) {
+      toast({
+        title: 'Content is empty',
+        description: 'There is no content to summarize.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    startSummaryTransition(async () => {
+      try {
+        const result = await summarizeNote({ noteContent: syllabusText });
+        setCurrentSummary(result.summary);
+        setShowSummaryDialog(true);
+      } catch (error) {
+        console.error('Error summarizing note:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to get summary from the AI.',
+          variant: 'destructive',
+        });
+      }
+    });
+  }
   
   const onManualTaskSubmit = (values: z.infer<typeof manualTaskSchema>) => {
     const newTask: Task = {
@@ -179,6 +211,7 @@ export default function StudyOSClient() {
 
 
   return (
+    <>
     <Tabs defaultValue="planner" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="planner">Planner</TabsTrigger>
@@ -295,6 +328,10 @@ export default function StudyOSClient() {
                          <Button onClick={generateFlashcardsFromSyllabus} disabled={isFlashcardPending || !syllabusText.trim()} variant="secondary">
                             <BookCopy className="mr-2 h-4 w-4" />
                             {isFlashcardPending ? 'Generating Cards...' : 'Generate Flashcards'}
+                        </Button>
+                        <Button onClick={handleSummarize} disabled={isSummaryPending || !syllabusText.trim()} variant="secondary">
+                            <FileText className="mr-2 h-4 w-4" />
+                            {isSummaryPending ? 'Summarizing...' : 'Summarize Content'}
                         </Button>
                     </div>
                 </CardContent>
@@ -442,6 +479,20 @@ export default function StudyOSClient() {
             </Card>
         </TabsContent>
     </Tabs>
+    <AlertDialog open={showSummaryDialog} onOpenChange={setShowSummaryDialog}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+            <AlertDialogTitle>AI Summary</AlertDialogTitle>
+            <AlertDialogDescription className="whitespace-pre-wrap">
+                {isSummaryPending ? "Generating..." : currentSummary}
+            </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowSummaryDialog(false)}>Done</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
