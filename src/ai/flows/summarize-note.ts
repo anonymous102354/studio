@@ -16,7 +16,7 @@ const SummarizeNoteInputSchema = z.object({
 export type SummarizeNoteInput = z.infer<typeof SummarizeNoteInputSchema>;
 
 const SummarizeNoteOutputSchema = z.object({
-  summary: z.string().describe('A concise summary of the note content.'),
+  summary: z.string().describe('A concise summary of the note content in three key bullet points.'),
 });
 export type SummarizeNoteOutput = z.infer<typeof SummarizeNoteOutputSchema>;
 
@@ -28,7 +28,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeNotePrompt',
   input: {schema: SummarizeNoteInputSchema},
   output: {schema: SummarizeNoteOutputSchema},
-  prompt: `You are an expert at summarizing text. Your task is to provide a short, clear summary of the following note.
+  prompt: `You are an expert at summarizing text. Your task is to provide a short, clear summary of the following note, compressed into 3 key bullet points.
 
 Note Content:
 {{{noteContent}}}
