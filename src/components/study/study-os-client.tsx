@@ -258,6 +258,10 @@ export default function StudyOSClient() {
                             <BrainCircuit className="mr-2 h-4 w-4" />
                             {isPending ? 'Generating Plan...' : 'Generate Plan'}
                         </Button>
+                         <Button onClick={generateFlashcardsFromSyllabus} disabled={isFlashcardPending || !syllabusText.trim()} variant="secondary">
+                            <BookCopy className="mr-2 h-4 w-4" />
+                            {isFlashcardPending ? 'Generating Cards...' : 'Generate Flashcards'}
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
@@ -406,3 +410,5 @@ export default function StudyOSClient() {
     </Tabs>
   );
 }
+
+    
