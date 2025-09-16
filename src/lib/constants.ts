@@ -16,11 +16,11 @@ import {
   Landmark,
   LayoutGrid,
   MessageCircle,
+  MessageSquare,
   MoonStar,
   Palette,
   FileText,
   Radio,
-  Reddit,
   School,
   Smartphone,
   Smile,
@@ -189,7 +189,7 @@ export const trackers: Tracker[] = [
   {
     name: 'Reddit Groups',
     href: '/tracker/reddit',
-    icon: Reddit,
+    icon: MessageSquare,
     category: 'Collections',
     description: 'Curate insightful communities.'
   },
