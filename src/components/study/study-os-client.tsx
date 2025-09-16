@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { studyPlanner } from '@/ai/flows/study-planner';
 import { generateFlashcards } from '@/ai/flows/generate-flashcards';
 import { summarizeNote } from '@/ai/flows/summarize-note';
+import { generateQuestions } from '@/ai/flows/generate-questions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -18,7 +19,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers, Link as LinkIcon, FileText } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, BookCopy, Layers, Link as LinkIcon, FileText, HelpCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -41,6 +42,13 @@ export const FlashcardSchema = z.object({
     back: z.string(),
 });
 
+export const QuestionAnswerSchema = z.object({
+    id: z.string(),
+    question: z.string(),
+    answer: z.string(),
+});
+
+
 export type Task = {
   id: string;
   title: string;
@@ -52,13 +60,16 @@ export type Task = {
 };
 
 export type Flashcard = z.infer<typeof FlashcardSchema>;
+export type QuestionAnswer = z.infer<typeof QuestionAnswerSchema>;
 
 export default function StudyOSClient() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+  const [questions, setQuestions] = useState<QuestionAnswer[]>([]);
   const [isPending, startTransition] = useTransition();
   const [isFlashcardPending, startFlashcardTransition] = useTransition();
   const [isSummaryPending, startSummaryTransition] = useTransition();
+  const [isQuestionPending, startQuestionTransition] = useTransition();
   const [showSummaryDialog, setShowSummaryDialog] = useState(false);
   const [currentSummary, setCurrentSummary] = useState('');
   const { toast } = useToast();
@@ -153,6 +164,31 @@ export default function StudyOSClient() {
     });
   }
 
+  const generateQuestionsFromSyllabus = () => {
+    if (!syllabusText.trim()) {
+        toast({
+            title: 'Syllabus is empty',
+            description: 'Please add syllabus content to generate questions.',
+            variant: 'destructive',
+        });
+        return;
+    }
+    startQuestionTransition(async () => {
+        try {
+            const result = await generateQuestions({ content: syllabusText, count: 5 });
+            setQuestions(prev => [...prev, ...result.questions]);
+            toast({ title: 'Practice questions generated!', description: `${result.questions.length} questions were added.`});
+        } catch (error) {
+            console.error('Error generating questions:', error);
+            toast({
+                title: 'Error',
+                description: 'Failed to generate questions.',
+                variant: 'destructive',
+            });
+        }
+    });
+  }
+
   const handleSummarize = () => {
     if (!syllabusText.trim()) {
       toast({
@@ -209,13 +245,18 @@ export default function StudyOSClient() {
     setFlashcards(flashcards.filter(card => card.id !== id));
   }
 
+  const deleteQuestion = (id: string) => {
+    setQuestions(questions.filter(q => q.id !== id));
+  }
+
 
   return (
     <>
     <Tabs defaultValue="planner" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="planner">Planner</TabsTrigger>
             <TabsTrigger value="flashcards">Flashcards</TabsTrigger>
+            <TabsTrigger value="questions">Practice Questions</TabsTrigger>
             <TabsTrigger value="modes">Study Modes</TabsTrigger>
             <TabsTrigger value="progress">Progress</TabsTrigger>
         </TabsList>
@@ -320,7 +361,7 @@ export default function StudyOSClient() {
                          </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 flex-wrap">
                         <Button onClick={generatePlan} disabled={isPending || (!syllabusText.trim() && !sourceUrl.trim())}>
                             <BrainCircuit className="mr-2 h-4 w-4" />
                             {isPending ? 'Generating Plan...' : 'Generate Plan'}
@@ -328,6 +369,10 @@ export default function StudyOSClient() {
                          <Button onClick={generateFlashcardsFromSyllabus} disabled={isFlashcardPending || !syllabusText.trim()} variant="secondary">
                             <BookCopy className="mr-2 h-4 w-4" />
                             {isFlashcardPending ? 'Generating Cards...' : 'Generate Flashcards'}
+                        </Button>
+                         <Button onClick={generateQuestionsFromSyllabus} disabled={isQuestionPending || !syllabusText.trim()} variant="secondary">
+                            <HelpCircle className="mr-2 h-4 w-4" />
+                            {isQuestionPending ? 'Generating Questions...' : 'Generate Questions'}
                         </Button>
                         <Button onClick={handleSummarize} disabled={isSummaryPending || !syllabusText.trim()} variant="secondary">
                             <FileText className="mr-2 h-4 w-4" />
@@ -456,6 +501,47 @@ export default function StudyOSClient() {
             </Card>
         </TabsContent>
 
+        <TabsContent value="questions" className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Practice Questions</CardTitle>
+                    <CardDescription>Generate practice questions from your syllabus content to test your knowledge.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Button onClick={generateQuestionsFromSyllabus} disabled={isQuestionPending || !syllabusText.trim()}>
+                        <HelpCircle className="mr-2 h-4 w-4" />
+                        {isQuestionPending ? 'Generating...' : 'Generate from Syllabus'}
+                    </Button>
+                    <Accordion type="single" collapsible className="w-full">
+                        {questions.length === 0 && !isQuestionPending && (
+                            <p className="text-sm text-muted-foreground text-center py-10">No questions yet. Generate some from your syllabus content.</p>
+                        )}
+                        {isQuestionPending && (
+                            <div className="space-y-2 pt-4">
+                                <Skeleton className="h-12 w-full" />
+                                <Skeleton className="h-12 w-full" />
+                                <Skeleton className="h-12 w-full" />
+                            </div>
+                        )}
+                        {questions.map((q) => (
+                        <AccordionItem value={q.id} key={q.id}>
+                            <div className="flex items-center group">
+                                <AccordionTrigger className="flex-grow text-left">{q.question}</AccordionTrigger>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => deleteQuestion(q.id)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                            <AccordionContent className="prose prose-sm dark:prose-invert">
+                                {q.answer}
+                            </AccordionContent>
+                        </AccordionItem>
+                        ))}
+                    </Accordion>
+                </CardContent>
+            </Card>
+        </TabsContent>
+
+
         <TabsContent value="modes">
             <Card>
                 <CardHeader>
@@ -495,5 +581,3 @@ export default function StudyOSClient() {
     </>
   );
 }
-
-    

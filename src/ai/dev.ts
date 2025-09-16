@@ -7,3 +7,4 @@ import '@/ai/flows/mood-insights.ts';
 import '@/ai/flows/study-planner.ts';
 import '@/ai/flows/summarize-note.ts';
 import '@/ai/flows/generate-flashcards.ts';
+import '@/ai/flows/generate-questions.ts';
