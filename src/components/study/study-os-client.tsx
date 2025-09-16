@@ -10,6 +10,7 @@ import { studyPlanner } from '@/ai/flows/study-planner';
 import { generateFlashcards } from '@/ai/flows/generate-flashcards';
 import { summarizeNote } from '@/ai/flows/summarize-note';
 import { generateQuestions } from '@/ai/flows/generate-questions';
+import { explainConcept } from '@/ai/flows/explain-concept';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -19,7 +20,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, BookCopy, Layers, Link as LinkIcon, FileText, HelpCircle } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, BookCopy, Layers, Link as LinkIcon, FileText, HelpCircle, Lightbulb } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -70,8 +71,12 @@ export default function StudyOSClient() {
   const [isFlashcardPending, startFlashcardTransition] = useTransition();
   const [isSummaryPending, startSummaryTransition] = useTransition();
   const [isQuestionPending, startQuestionTransition] = useTransition();
+  const [isExplanationPending, startExplanationTransition] = useTransition();
   const [showSummaryDialog, setShowSummaryDialog] = useState(false);
   const [currentSummary, setCurrentSummary] = useState('');
+  const [showExplanationDialog, setShowExplanationDialog] = useState(false);
+  const [explanation, setExplanation] = useState('');
+  const [conceptToExplain, setConceptToExplain] = useState('');
   const { toast } = useToast();
   
   const [syllabusText, setSyllabusText] = useState('');
@@ -215,6 +220,31 @@ export default function StudyOSClient() {
     });
   }
   
+  const handleExplainConcept = () => {
+    if (!conceptToExplain.trim()) {
+      toast({
+        title: 'Concept is empty',
+        description: 'Please enter a concept to explain.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setExplanation(''); // Clear previous explanation
+    startExplanationTransition(async () => {
+      try {
+        const result = await explainConcept({ concept: conceptToExplain });
+        setExplanation(result.explanation);
+      } catch (error) {
+        console.error('Error explaining concept:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to get explanation from the AI.',
+          variant: 'destructive',
+        });
+      }
+    });
+  };
+
   const onManualTaskSubmit = (values: z.infer<typeof manualTaskSchema>) => {
     const newTask: Task = {
       id: `manual-${Date.now()}`,
@@ -377,6 +407,10 @@ export default function StudyOSClient() {
                         <Button onClick={handleSummarize} disabled={isSummaryPending || !syllabusText.trim()} variant="secondary">
                             <FileText className="mr-2 h-4 w-4" />
                             {isSummaryPending ? 'Summarizing...' : 'Summarize Content'}
+                        </Button>
+                        <Button onClick={() => setShowExplanationDialog(true)} variant="secondary">
+                            <Lightbulb className="mr-2 h-4 w-4" />
+                            Explain Concept
                         </Button>
                     </div>
                 </CardContent>
@@ -575,6 +609,55 @@ export default function StudyOSClient() {
             </AlertDialogHeader>
             <AlertDialogFooter>
             <AlertDialogAction onClick={() => setShowSummaryDialog(false)}>Done</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    <AlertDialog open={showExplanationDialog} onOpenChange={setShowExplanationDialog}>
+        <AlertDialogContent className="max-w-3xl">
+            <AlertDialogHeader>
+                <AlertDialogTitle>Explain a Concept</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Enter a topic or question you're struggling with, and the AI will provide a detailed explanation.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-4">
+                <div className="flex gap-2">
+                    <Input 
+                        placeholder="e.g., 'What is photosynthesis?' or 'Explain the Pythagorean theorem.'"
+                        value={conceptToExplain}
+                        onChange={(e) => setConceptToExplain(e.target.value)}
+                        disabled={isExplanationPending}
+                    />
+                    <Button onClick={handleExplainConcept} disabled={isExplanationPending || !conceptToExplain.trim()}>
+                        {isExplanationPending ? 'Explaining...' : 'Explain'}
+                    </Button>
+                </div>
+                {(isExplanationPending || explanation) && (
+                     <Card>
+                        <CardContent className="pt-6">
+                            {isExplanationPending ? (
+                                <div className="space-y-2">
+                                    <Skeleton className="h-4 w-full" />
+                                    <Skeleton className="h-4 w-full" />
+                                    <Skeleton className="h-4 w-3/4" />
+                                </div>
+                            ) : (
+                                <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">
+                                    {explanation}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+            </div>
+            <AlertDialogFooter>
+                <AlertDialogAction onClick={() => {
+                    setShowExplanationDialog(false)
+                    setExplanation('')
+                    setConceptToExplain('')
+                }}>
+                    Close
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
