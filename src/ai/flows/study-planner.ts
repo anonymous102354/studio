@@ -20,6 +20,7 @@ const StudyPlannerInputSchema = z.object({
   examDate: z.string().optional().describe('The final exam date in YYYY-MM-DD format. If provided, all tasks should be scheduled before this date.'),
   dailyStudyTime: z.number().optional().describe('The number of minutes the user can study per day. This should be used to distribute tasks realistically.'),
   prioritySubjects: z.string().optional().describe('A comma-separated list of subjects that the user wants to prioritize.'),
+  pacing: z.enum(['light', 'moderate', 'aggressive']).optional().describe('The desired pacing for the study plan. "light" adds more buffer, "aggressive" packs more in.'),
 });
 export type StudyPlannerInput = z.infer<typeof StudyPlannerInputSchema>;
 
@@ -66,15 +67,16 @@ Analyze the provided syllabus content and create a hierarchical study plan struc
 *   Target Exam Date: {{{examDate | "Not specified. Plan for the next 30 days."}}}
 *   Available Daily Study Time: {{{dailyStudyTime | "Not specified"}}} minutes.
 *   Priority Subjects: {{{prioritySubjects | "None"}}}
+*   Pacing: {{{pacing | "moderate"}}}. 'light' pacing should leave buffer days, 'aggressive' should schedule more per day, and 'moderate' is a balanced approach.
 
 **Your Task:**
 1.  **Identify High-Level Subjects:** Group the syllabus content into broad subjects (e.g., "Algebra," "World History").
 2.  **Break Down into Topics:** For each subject, identify the main topics (e.g., "Linear Equations," "The Roman Empire").
 3.  **Decompose into Subtopics:** For each topic, create specific, actionable subtopic tasks (e.g., "Solving for x," "The Punic Wars").
 4.  **For each Subtopic, you must:**
-    *   **Estimate Study Time:** Provide an estimated time in minutes required to complete it. The total time for subtopics on any given day should align with the user's daily study time.
+    *   **Estimate Study Time:** Provide an estimated time in minutes required to complete it.
     *   **Assign Priority (High, Medium, Low):** Use 'High' for priority subjects specified by the user, otherwise base it on the subtopic's foundational importance.
-    *   **Set a Due Date (YYYY-MM-DD):** Logically distribute due dates between today and the exam date.
+    *   **Set a Due Date (YYYY-MM-DD):** Logically distribute due dates between today and the exam date. The total time for subtopics on any given day should align with the user's daily study time and selected pacing.
     *   **Set 'completed' to \`false\`**.
 
 Return the response as a JSON object containing an array of subjects, which in turn contain arrays of topics and subtopics.

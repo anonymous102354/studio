@@ -24,6 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const manualTaskSchema = z.object({
   task: z.string().min(3, 'Task must be at least 3 characters long.'),
@@ -48,6 +49,7 @@ export default function StudyOSClient() {
   const [examDate, setExamDate] = useState<Date | undefined>();
   const [dailyStudyTime, setDailyStudyTime] = useState<number>(60);
   const [prioritySubjects, setPrioritySubjects] = useState('');
+  const [pacing, setPacing] = useState<'light' | 'moderate' | 'aggressive'>('moderate');
 
 
   const manualTaskForm = useForm<z.infer<typeof manualTaskSchema>>({
@@ -90,6 +92,7 @@ export default function StudyOSClient() {
             examDate: examDate ? format(examDate, 'yyyy-MM-dd') : undefined,
             dailyStudyTime: dailyStudyTime,
             prioritySubjects: prioritySubjects,
+            pacing: pacing,
         });
         const newTasks = result.tasks.map(task => ({...task, id: `task-${Date.now()}-${Math.random()}`}))
         setTasks(prev => [...prev, ...newTasks]);
@@ -192,6 +195,19 @@ export default function StudyOSClient() {
                          <div className="grid gap-2">
                             <Label htmlFor="priority-subjects">Priority Subjects (comma-separated)</Label>
                             <Input id="priority-subjects" placeholder="e.g. Algebra, History" value={prioritySubjects} onChange={(e) => setPrioritySubjects(e.target.value)} />
+                         </div>
+                         <div className="grid gap-2">
+                            <Label>Pacing</Label>
+                            <Select value={pacing} onValueChange={(value: any) => setPacing(value)}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select pacing" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="light">Light</SelectItem>
+                                    <SelectItem value="moderate">Moderate</SelectItem>
+                                    <SelectItem value="aggressive">Aggressive</SelectItem>
+                                </SelectContent>
+                            </Select>
                          </div>
                       </div>
                     </div>
