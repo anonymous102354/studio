@@ -19,6 +19,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { BrainCircuit, Plus, Trash2, Upload, Clock } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
+import { Calendar } from '../ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 const manualTaskSchema = z.object({
   task: z.string().min(3, 'Task must be at least 3 characters long.'),
@@ -34,12 +39,16 @@ export type Task = {
   estimatedTime?: number;
 };
 
-
 export default function StudyOSClient() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  
   const [syllabusText, setSyllabusText] = useState('');
+  const [examDate, setExamDate] = useState<Date | undefined>();
+  const [dailyStudyTime, setDailyStudyTime] = useState<number>(60);
+  const [prioritySubjects, setPrioritySubjects] = useState('');
+
 
   const manualTaskForm = useForm<z.infer<typeof manualTaskSchema>>({
     resolver: zodResolver(manualTaskSchema),
@@ -49,7 +58,6 @@ export default function StudyOSClient() {
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // For now, we'll just read text files for simplicity. PDF/CSV would require more complex parsers.
       if (file.type === 'text/plain') {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -77,10 +85,14 @@ export default function StudyOSClient() {
     }
     startTransition(async () => {
       try {
-        const result = await studyPlanner({ syllabus: syllabusText });
+        const result = await studyPlanner({ 
+            syllabus: syllabusText,
+            examDate: examDate ? format(examDate, 'yyyy-MM-dd') : undefined,
+            dailyStudyTime: dailyStudyTime,
+            prioritySubjects: prioritySubjects,
+        });
         const newTasks = result.tasks.map(task => ({...task, id: `task-${Date.now()}-${Math.random()}`}))
         setTasks(prev => [...prev, ...newTasks]);
-        setSyllabusText('');
       } catch (error) {
         console.error('Error generating study plan:', error);
         toast({
@@ -131,30 +143,62 @@ export default function StudyOSClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>AI-Powered Syllabus Planner</CardTitle>
-                    <CardDescription>Upload your syllabus or paste it below to have AI break it down into manageable tasks.</CardDescription>
+                    <CardDescription>Upload your syllabus or paste it below, set your preferences, and let AI break it down into manageable tasks.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="syllabus-text">Syllabus Content</Label>
-                      <Textarea 
-                        id="syllabus-text"
-                        placeholder="Paste your syllabus here, or upload a file."
-                        value={syllabusText}
-                        onChange={(e) => setSyllabusText(e.target.value)}
-                        className="h-32"
-                      />
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Button onClick={generatePlan} disabled={isPending || !syllabusText.trim()}>
-                            <BrainCircuit className="mr-2 h-4 w-4" />
-                            {isPending ? 'Generating Plan...' : 'Generate Plan'}
-                        </Button>
-                        <Button variant="outline" asChild>
+                    <div className="grid md:grid-cols-3 gap-4 items-start">
+                      <div className="md:col-span-2 grid gap-2">
+                        <Label htmlFor="syllabus-text">Syllabus Content</Label>
+                        <Textarea 
+                          id="syllabus-text"
+                          placeholder="Paste your syllabus here, or upload a file."
+                          value={syllabusText}
+                          onChange={(e) => setSyllabusText(e.target.value)}
+                          className="h-32"
+                        />
+                         <Button variant="outline" asChild className="w-fit">
                             <label htmlFor="syllabus-upload" className="cursor-pointer">
                                 <Upload className="mr-2 h-4 w-4" />
                                 Upload (.txt)
                                 <input id="syllabus-upload" type="file" className="sr-only" onChange={handleFileUpload} accept=".txt" />
                             </label>
+                        </Button>
+                      </div>
+                      <div className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="exam-date">Exam Date (Optional)</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                    "justify-start text-left font-normal",
+                                    !examDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {examDate ? format(examDate, "PPP") : <span>Pick a date</span>}
+                                </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                 <Calendar mode="single" selected={examDate} onSelect={setExamDate} initialFocus />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                         <div className="grid gap-2">
+                            <Label htmlFor="daily-time">Daily Study Time (minutes)</Label>
+                            <Input id="daily-time" type="number" value={dailyStudyTime} onChange={(e) => setDailyStudyTime(Number(e.target.value))} />
+                         </div>
+                         <div className="grid gap-2">
+                            <Label htmlFor="priority-subjects">Priority Subjects (comma-separated)</Label>
+                            <Input id="priority-subjects" placeholder="e.g. Algebra, History" value={prioritySubjects} onChange={(e) => setPrioritySubjects(e.target.value)} />
+                         </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <Button onClick={generatePlan} disabled={isPending || !syllabusText.trim()}>
+                            <BrainCircuit className="mr-2 h-4 w-4" />
+                            {isPending ? 'Generating Plan...' : 'Generate Plan'}
                         </Button>
                     </div>
                 </CardContent>
