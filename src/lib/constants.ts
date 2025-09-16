@@ -84,6 +84,13 @@ export const trackers: Tracker[] = [
     description: 'Track your mood and get AI insights.'
   },
   {
+    name: 'Gamification',
+    href: '/gamification',
+    icon: Trophy,
+    category: 'Gamification',
+    description: 'View your progress, levels, and streaks.'
+  },
+  {
     name: 'Screen Time',
     href: '/tracker/screen-time',
     icon: Smartphone,
@@ -216,13 +223,4 @@ export const trackers: Tracker[] = [
     category: 'Personal Growth',
     description: 'Track applications and research.'
   },
-  {
-    name: 'Gamification',
-    href: '/tracker/gamification',
-    icon: Trophy,
-    category: 'Gamification',
-    description: 'View your progress, levels, and streaks.'
-  },
 ];
-
-    
