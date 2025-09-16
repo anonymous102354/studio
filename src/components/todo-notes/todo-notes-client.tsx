@@ -4,10 +4,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
 
 type ToDoItem = {
@@ -16,131 +15,153 @@ type ToDoItem = {
   completed: boolean;
 };
 
-type NoteItem = {
+type NoteWithTodos = {
   id: number;
+  title: string;
   content: string;
+  todos: ToDoItem[];
 };
 
 export default function TodoNotesClient() {
-  const [todos, setTodos] = useState<ToDoItem[]>([]);
-  const [notes, setNotes] = useState<NoteItem[]>([]);
-  const [newTodo, setNewTodo] = useState('');
-  const [newNote, setNewNote] = useState('');
-
-  const handleAddTodo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newTodo.trim()) {
-      setTodos([...todos, { id: Date.now(), text: newTodo, completed: false }]);
-      setNewTodo('');
-    }
-  };
-
-  const toggleTodo = (id: number) => {
-    setTodos(
-      todos.map(todo =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
-    );
-  };
-  
-  const deleteTodo = (id: number) => {
-    setTodos(todos.filter(todo => todo.id !== id));
-  };
+  const [notes, setNotes] = useState<NoteWithTodos[]>([]);
+  const [newNoteTitle, setNewNoteTitle] = useState('');
+  const [newNoteContent, setNewNoteContent] = useState('');
 
   const handleAddNote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newNote.trim()) {
-        setNotes([{ id: Date.now(), content: newNote }, ...notes]);
-        setNewNote('');
+    if (newNoteTitle.trim() || newNoteContent.trim()) {
+      const newNote: NoteWithTodos = {
+        id: Date.now(),
+        title: newNoteTitle || 'Untitled Note',
+        content: newNoteContent,
+        todos: [],
+      };
+      setNotes([newNote, ...notes]);
+      setNewNoteTitle('');
+      setNewNoteContent('');
     }
   };
 
   const deleteNote = (id: number) => {
     setNotes(notes.filter(note => note.id !== id));
   };
+  
+  const addTodoToNote = (noteId: number, todoText: string) => {
+    if (!todoText.trim()) return;
+    const newTodo: ToDoItem = {
+      id: Date.now(),
+      text: todoText,
+      completed: false
+    };
+    setNotes(notes.map(note => 
+      note.id === noteId ? { ...note, todos: [...note.todos, newTodo] } : note
+    ));
+  };
+
+  const toggleTodoInNote = (noteId: number, todoId: number) => {
+    setNotes(notes.map(note => 
+      note.id === noteId 
+        ? { ...note, todos: note.todos.map(todo => 
+            todo.id === todoId ? { ...todo, completed: !todo.completed } : todo
+          )} 
+        : note
+    ));
+  };
+
+  const deleteTodoInNote = (noteId: number, todoId: number) => {
+    setNotes(notes.map(note =>
+        note.id === noteId
+        ? { ...note, todos: note.todos.filter(todo => todo.id !== todoId) }
+        : note
+    ));
+  }
+
 
   return (
-    <Tabs defaultValue="todos" className="w-full">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="todos">To-Do List</TabsTrigger>
-        <TabsTrigger value="notes">Notes</TabsTrigger>
-      </TabsList>
-      <TabsContent value="todos">
-        <Card>
-          <CardHeader>
-            <form onSubmit={handleAddTodo} className="flex gap-2">
-              <Input
-                value={newTodo}
-                onChange={e => setNewTodo(e.target.value)}
-                placeholder="Add a new task..."
-              />
-              <Button type="submit">Add Task</Button>
-            </form>
-          </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-96">
-                <div className="space-y-4 pr-4">
-                {todos.map(todo => (
-                    <div key={todo.id} className="flex items-center space-x-2 group">
-                        <Checkbox
-                            id={`todo-${todo.id}`}
-                            checked={todo.completed}
-                            onCheckedChange={() => toggleTodo(todo.id)}
-                        />
-                        <label
-                            htmlFor={`todo-${todo.id}`}
-                            className={`flex-grow text-sm font-medium leading-none ${todo.completed ? 'line-through text-muted-foreground' : ''}`}
-                        >
-                            {todo.text}
-                        </label>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteTodo(todo.id)}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </div>
-                ))}
-                {todos.length === 0 && <p className="text-sm text-muted-foreground text-center pt-10">No tasks yet. Add one above!</p>}
+    <div className="grid md:grid-cols-3 gap-4">
+        <Card className="md:col-span-1">
+            <CardHeader>
+                <CardTitle>New Entry</CardTitle>
+                <CardDescription>Create a new note with an optional checklist.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={handleAddNote} className="space-y-4">
+                    <Input
+                        value={newNoteTitle}
+                        onChange={e => setNewNoteTitle(e.target.value)}
+                        placeholder="Title (optional)"
+                    />
+                    <Textarea
+                        value={newNoteContent}
+                        onChange={e => setNewNoteContent(e.target.value)}
+                        placeholder="Jot down a quick note..."
+                        className="h-32"
+                    />
+                    <Button type="submit" className="w-full">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Entry
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+        <div className="md:col-span-2">
+            <ScrollArea className="h-[42rem] rounded-md">
+                <div className="p-1 grid grid-cols-1 gap-4">
+                    {notes.length === 0 && <p className="col-span-full text-sm text-muted-foreground text-center pt-10">No entries yet. Add one on the left!</p>}
+                    {notes.map(note => (
+                        <Card key={note.id} className="relative group/note">
+                           <CardHeader>
+                              <CardTitle className="flex justify-between items-start">
+                                  {note.title}
+                                  <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/note:opacity-100 transition-opacity" onClick={() => deleteNote(note.id)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                              </CardTitle>
+                              {note.content && <CardDescription>{note.content}</CardDescription>}
+                           </CardHeader>
+                            <CardContent className="space-y-3">
+                                {note.todos.length > 0 && (
+                                  <div className="space-y-2">
+                                    {note.todos.map(todo => (
+                                      <div key={todo.id} className="flex items-center space-x-2 group/todo">
+                                          <Checkbox
+                                              id={`todo-${note.id}-${todo.id}`}
+                                              checked={todo.completed}
+                                              onCheckedChange={() => toggleTodoInNote(note.id, todo.id)}
+                                          />
+                                          <label
+                                              htmlFor={`todo-${note.id}-${todo.id}`}
+                                              className={`flex-grow text-sm leading-none ${todo.completed ? 'line-through text-muted-foreground' : ''}`}
+                                          >
+                                              {todo.text}
+                                          </label>
+                                           <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover/todo:opacity-100 transition-opacity" onClick={() => deleteTodoInNote(note.id, todo.id)}>
+                                              <Trash2 className="h-4 w-4" />
+                                          </Button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                                <form
+                                  className="flex gap-2"
+                                  onSubmit={(e) => {
+                                      e.preventDefault();
+                                      const input = e.currentTarget.elements.namedItem('todo-input') as HTMLInputElement;
+                                      addTodoToNote(note.id, input.value);
+                                      input.value = '';
+                                  }}
+                                >
+                                  <Input name="todo-input" placeholder="Add a checklist item..." className="h-8" />
+                                  <Button type="submit" size="sm">
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    ))}
                 </div>
             </ScrollArea>
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="notes">
-        <div className="grid md:grid-cols-3 gap-4">
-            <Card className="md:col-span-1">
-                <CardHeader>
-                    <CardTitle>New Note</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleAddNote} className="space-y-4">
-                        <Textarea
-                            value={newNote}
-                            onChange={e => setNewNote(e.target.value)}
-                            placeholder="Jot down a quick note..."
-                            className="h-48"
-                        />
-                        <Button type="submit" className="w-full">Save Note</Button>
-                    </form>
-                </CardContent>
-            </Card>
-            <div className="md:col-span-2">
-                <ScrollArea className="h-[30rem] rounded-md border">
-                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {notes.length === 0 && <p className="col-span-full text-sm text-muted-foreground text-center pt-10">No notes yet. Add one on the left!</p>}
-                        {notes.map(note => (
-                            <Card key={note.id} className="relative group">
-                                <CardContent className="pt-6">
-                                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{note.content}</p>
-                                    <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteNote(note.id)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                </ScrollArea>
-            </div>
         </div>
-      </TabsContent>
-    </Tabs>
+    </div>
   );
 }
