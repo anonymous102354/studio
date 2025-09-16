@@ -1,7 +1,7 @@
 // src/ai/flows/study-planner.ts
 'use server';
 /**
- * @fileOverview An AI-powered study planner that breaks down a syllabus into actionable tasks.
+ * @fileOverview An AI-powered study planner that breaks down a syllabus into a structured, hierarchical plan.
  *
  * - studyPlanner - A function that handles the study planning process.
  * - StudyPlannerInput - The input type for the studyPlanner function.
@@ -23,18 +23,29 @@ const StudyPlannerInputSchema = z.object({
 });
 export type StudyPlannerInput = z.infer<typeof StudyPlannerInputSchema>;
 
-const TaskSchema = z.object({
-    id: z.string().describe("A unique identifier for the task, e.g., 'task-1'."),
-    title: z.string().describe('A concise and clear title for the study task.'),
-    subject: z.string().describe('The subject or topic category this task belongs to. Should be derived from the syllabus structure.'),
-    priority: z.enum(['High', 'Medium', 'Low']).describe('The priority of the task. Determine this based on the perceived importance or complexity of the topic.'),
-    dueDate: z.string().describe('A suggested due date for the task in YYYY-MM-DD format, distributed logically over the available study period.'),
-    completed: z.boolean().describe('The completion status of the task. This should always be `false` initially.'),
-    estimatedTime: z.number().describe('The estimated time in minutes required to complete the task.'),
+const SubtopicSchema = z.object({
+  id: z.string().describe("A unique identifier for the subtopic, e.g., 'sub-1.1.1'."),
+  title: z.string().describe('A concise and clear title for the study subtopic.'),
+  estimatedTime: z.number().describe('The estimated time in minutes required to complete this subtopic.'),
+  priority: z.enum(['High', 'Medium', 'Low']).describe('The priority of the subtopic.'),
+  dueDate: z.string().describe('A suggested due date for the subtopic in YYYY-MM-DD format.'),
+  completed: z.boolean().describe('The completion status. This should always be `false` initially.'),
+});
+
+const TopicSchema = z.object({
+  id: z.string().describe("A unique identifier for the topic, e.g., 'topic-1.1'."),
+  title: z.string().describe('A concise and clear title for the study topic.'),
+  subtopics: z.array(SubtopicSchema).describe('An array of subtopics that fall under this topic.'),
+});
+
+const SubjectSchema = z.object({
+    id: z.string().describe("A unique identifier for the subject, e.g., 'subj-1'."),
+    title: z.string().describe('The high-level subject or category derived from the syllabus.'),
+    topics: z.array(TopicSchema).describe('An array of topics that fall under this subject.'),
 });
 
 const StudyPlannerOutputSchema = z.object({
-  tasks: z.array(TaskSchema).describe('An array of actionable study tasks generated from the syllabus, broken down into subjects, topics, and subtopics.'),
+  subjects: z.array(SubjectSchema).describe('An array of subjects, each containing topics and subtopics, representing the structured study plan.'),
 });
 export type StudyPlannerOutput = z.infer<typeof StudyPlannerOutputSchema>;
 
@@ -46,9 +57,9 @@ const prompt = ai.definePrompt({
   name: 'studyPlannerPrompt',
   input: {schema: StudyPlannerInputSchema},
   output: {schema: StudyPlannerOutputSchema},
-  prompt: `You are an expert academic advisor and study planner. Your role is to take a given syllabus and user preferences to create a structured, actionable study plan.
+  prompt: `You are an expert academic advisor. Your role is to take a syllabus and user preferences to create a structured study plan.
 
-Analyze the provided syllabus content below. Create a list of specific, manageable study tasks broken down into a structured tree of Subject -> Topic -> Subtopic.
+Analyze the provided syllabus content and create a hierarchical study plan structured as: Subjects -> Topics -> Subtopics.
 
 **User Preferences:**
 *   Today's Date: ${new Date().toISOString().split('T')[0]}
@@ -57,30 +68,58 @@ Analyze the provided syllabus content below. Create a list of specific, manageab
 *   Priority Subjects: {{{prioritySubjects | "None"}}}
 
 **Your Task:**
+1.  **Identify High-Level Subjects:** Group the syllabus content into broad subjects (e.g., "Algebra," "World History").
+2.  **Break Down into Topics:** For each subject, identify the main topics (e.g., "Linear Equations," "The Roman Empire").
+3.  **Decompose into Subtopics:** For each topic, create specific, actionable subtopic tasks (e.g., "Solving for x," "The Punic Wars").
+4.  **For each Subtopic, you must:**
+    *   **Estimate Study Time:** Provide an estimated time in minutes required to complete it. The total time for subtopics on any given day should align with the user's daily study time.
+    *   **Assign Priority (High, Medium, Low):** Use 'High' for priority subjects specified by the user, otherwise base it on the subtopic's foundational importance.
+    *   **Set a Due Date (YYYY-MM-DD):** Logically distribute due dates between today and the exam date.
+    *   **Set 'completed' to \`false\`**.
 
-For each task, you must:
-1.  **Generate a clear, concise title.** For example, instead of "Chapter 1," use "Read Chapter 1: Introduction to Algebra."
-2.  **Assign a relevant subject/category.** This should be a high-level topic from the syllabus (e.g., "Algebra," "History of Rome," "Cell Biology").
-3.  **Determine a priority (High, Medium, Low).** If the user specified priority subjects, assign 'High' priority to tasks in those subjects. Otherwise, base it on the topic's foundational nature or complexity.
-4.  **Set a realistic due date (YYYY-MM-DD format).** Distribute tasks logically between today and the exam date. If no exam date is given, distribute them over the next 30 days. Consider the daily study time to avoid overloading any single day.
-5.  **Set the initial 'completed' status to \`false\`** for all tasks.
-6.  **Provide an estimated study time in minutes** for each task. The total estimated time for tasks on a given day should ideally not exceed the user's available daily study time.
-
-Return the response as a JSON object containing an array of these tasks.
+Return the response as a JSON object containing an array of subjects, which in turn contain arrays of topics and subtopics.
 
 **Syllabus Content:**
 {{{syllabus}}}
 `,
 });
 
+// A function to flatten the structured plan into a list of tasks for the UI
+function flattenPlan(plan: StudyPlannerOutput): { tasks: any[] } {
+  const tasks: any[] = [];
+  plan.subjects.forEach(subject => {
+    subject.topics.forEach(topic => {
+      topic.subtopics.forEach(subtopic => {
+        tasks.push({
+          ...subtopic,
+          subject: subject.title,
+          topic: topic.title,
+          title: subtopic.title,
+        });
+      });
+    });
+  });
+  return { tasks };
+}
+
+
 const studyPlannerFlow = ai.defineFlow(
   {
     name: 'studyPlannerFlow',
     inputSchema: StudyPlannerInputSchema,
-    outputSchema: StudyPlannerOutputSchema,
+    // The flow's public output will be the flattened list of tasks.
+    // The structured plan is an internal detail of the prompt.
+    outputSchema: z.object({
+        tasks: z.array(z.any())
+    }),
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    // The prompt returns a structured plan.
+    const {output: structuredPlan} = await prompt(input);
+    if (!structuredPlan) {
+        return {tasks: []}
+    }
+    // We flatten the plan for easier consumption by the current UI.
+    return flattenPlan(structuredPlan);
   }
 );
