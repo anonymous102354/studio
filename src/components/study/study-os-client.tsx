@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { studyPlanner } from '@/ai/flows/study-planner';
+import { generateFlashcards, FlashcardSchema } from '@/ai/flows/generate-flashcards';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -16,7 +17,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -25,6 +26,7 @@ import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 const manualTaskSchema = z.object({
   task: z.string().min(3, 'Task must be at least 3 characters long.'),
@@ -40,9 +42,13 @@ export type Task = {
   estimatedTime?: number;
 };
 
+export type Flashcard = z.infer<typeof FlashcardSchema>;
+
 export default function StudyOSClient() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [isPending, startTransition] = useTransition();
+  const [isFlashcardPending, startFlashcardTransition] = useTransition();
   const { toast } = useToast();
   
   const [syllabusText, setSyllabusText] = useState('');
@@ -106,6 +112,31 @@ export default function StudyOSClient() {
       }
     });
   };
+
+  const generateFlashcardsFromSyllabus = () => {
+    if (!syllabusText.trim()) {
+        toast({
+            title: 'Syllabus is empty',
+            description: 'Please add syllabus content to generate flashcards.',
+            variant: 'destructive',
+        });
+        return;
+    }
+    startFlashcardTransition(async () => {
+        try {
+            const result = await generateFlashcards({ content: syllabusText, count: 10 });
+            setFlashcards(prev => [...prev, ...result.flashcards]);
+            toast({ title: 'Flashcards generated!', description: `${result.flashcards.length} cards were added to your deck.`});
+        } catch (error) {
+            console.error('Error generating flashcards:', error);
+            toast({
+                title: 'Error',
+                description: 'Failed to generate flashcards.',
+                variant: 'destructive',
+            });
+        }
+    });
+  }
   
   const onManualTaskSubmit = (values: z.infer<typeof manualTaskSchema>) => {
     const newTask: Task = {
@@ -132,12 +163,17 @@ export default function StudyOSClient() {
   const deleteTask = (id: string) => {
     setTasks(tasks.filter(task => task.id !== id));
   };
+  
+  const deleteFlashcard = (id: string) => {
+    setFlashcards(flashcards.filter(card => card.id !== id));
+  }
 
 
   return (
     <Tabs defaultValue="planner" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="planner">Planner</TabsTrigger>
+            <TabsTrigger value="flashcards">Flashcards</TabsTrigger>
             <TabsTrigger value="modes">Study Modes</TabsTrigger>
             <TabsTrigger value="progress">Progress</TabsTrigger>
         </TabsList>
@@ -297,6 +333,46 @@ export default function StudyOSClient() {
                 </CardContent>
             </Card>
 
+        </TabsContent>
+
+        <TabsContent value="flashcards" className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Flashcard Deck</CardTitle>
+                    <CardDescription>Generate flashcards from your syllabus content, or add them manually.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Button onClick={generateFlashcardsFromSyllabus} disabled={isFlashcardPending || !syllabusText.trim()}>
+                        <BookCopy className="mr-2 h-4 w-4" />
+                        {isFlashcardPending ? 'Generating...' : 'Generate from Syllabus'}
+                    </Button>
+                    <Accordion type="single" collapsible className="w-full">
+                        {flashcards.length === 0 && !isFlashcardPending && (
+                            <p className="text-sm text-muted-foreground text-center py-10">No flashcards yet. Generate some from your syllabus or add one manually.</p>
+                        )}
+                        {isFlashcardPending && (
+                            <div className="space-y-2 pt-4">
+                                <Skeleton className="h-12 w-full" />
+                                <Skeleton className="h-12 w-full" />
+                                <Skeleton className="h-12 w-full" />
+                            </div>
+                        )}
+                        {flashcards.map((card) => (
+                        <AccordionItem value={card.id} key={card.id}>
+                            <div className="flex items-center group">
+                                <AccordionTrigger className="flex-grow text-left">{card.front}</AccordionTrigger>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => deleteFlashcard(card.id)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </div>
+                            <AccordionContent className="prose prose-sm dark:prose-invert">
+                                {card.back}
+                            </AccordionContent>
+                        </AccordionItem>
+                        ))}
+                    </Accordion>
+                </CardContent>
+            </Card>
         </TabsContent>
 
         <TabsContent value="modes">
