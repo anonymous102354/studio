@@ -7,6 +7,7 @@ import {
   Brain,
   BrainCircuit,
   CalendarDays,
+  Camera,
   CheckSquare,
   Film,
   Github,
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   MessageCircle,
   MessageSquare,
+  Mic,
   MoonStar,
   Palette,
   FileText,
@@ -222,3 +224,5 @@ export const trackers: Tracker[] = [
     description: 'View your progress, levels, and streaks.'
   },
 ];
+
+    

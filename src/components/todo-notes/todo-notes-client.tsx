@@ -1,16 +1,18 @@
 'use client'
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2 } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Camera, Mic } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
 import { summarizeNote } from '@/ai/flows/summarize-note';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import Image from 'next/image';
 
 type ToDoItem = {
   id: number;
@@ -23,6 +25,7 @@ type NoteWithTodos = {
   title: string;
   content: string;
   todos: ToDoItem[];
+  imageUrl?: string;
 };
 
 export default function TodoNotesClient() {
@@ -33,19 +36,78 @@ export default function TodoNotesClient() {
   const [showSummaryDialog, setShowSummaryDialog] = useState(false);
   const [currentSummary, setCurrentSummary] = useState('');
   const { toast } = useToast();
+  
+  const [hasCameraPermission, setHasCameraPermission] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    // Clean up stream on component unmount
+    return () => {
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, []);
+
+  const getCameraPermission = async () => {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            setHasCameraPermission(true);
+            setShowCamera(true);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            toast({
+                variant: 'destructive',
+                title: 'Camera Access Denied',
+                description: 'Please enable camera permissions in your browser settings.',
+            });
+        }
+    }
+  };
+
+  const handleCapture = () => {
+    if (videoRef.current && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if (context) {
+            context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+            const dataUrl = canvas.toDataURL('image/png');
+            setCapturedImage(dataUrl);
+        }
+        setShowCamera(false);
+        if (video.srcObject) {
+            (video.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+        }
+    }
+  };
+
 
   const handleAddNote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newNoteTitle.trim() || newNoteContent.trim()) {
+    if (newNoteTitle.trim() || newNoteContent.trim() || capturedImage) {
       const newNote: NoteWithTodos = {
         id: Date.now(),
         title: newNoteTitle || 'Untitled Note',
         content: newNoteContent,
         todos: [],
+        imageUrl: capturedImage || undefined,
       };
       setNotes([newNote, ...notes]);
       setNewNoteTitle('');
       setNewNoteContent('');
+      setCapturedImage(null);
     }
   };
 
@@ -119,23 +181,52 @@ export default function TodoNotesClient() {
                   <CardDescription>Create a new note with an optional checklist.</CardDescription>
               </CardHeader>
               <CardContent>
-                  <form onSubmit={handleAddNote} className="space-y-4">
-                      <Input
-                          value={newNoteTitle}
-                          onChange={e => setNewNoteTitle(e.target.value)}
-                          placeholder="Title (optional)"
-                      />
-                      <Textarea
-                          value={newNoteContent}
-                          onChange={e => setNewNoteContent(e.target.value)}
-                          placeholder="Jot down a quick note..."
-                          className="h-32"
-                      />
-                      <Button type="submit" className="w-full">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Entry
+                  {showCamera && (
+                    <div className='space-y-4 mb-4'>
+                        <video ref={videoRef} className="w-full aspect-video rounded-md" autoPlay muted />
+                        <Button onClick={handleCapture} className="w-full">
+                            <Camera className="mr-2 h-4 w-4" />
+                            Capture Photo
+                        </Button>
+                    </div>
+                  )}
+
+                  {capturedImage && (
+                    <div className="mb-4 relative">
+                      <Image width={400} height={300} src={capturedImage} alt="Captured" className="rounded-md w-full h-auto" />
+                       <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => setCapturedImage(null)}>
+                        <Trash2 className="h-4 w-4" />
                       </Button>
-                  </form>
+                    </div>
+                  )}
+
+                  {!showCamera && (
+                    <form onSubmit={handleAddNote} className="space-y-4">
+                        <Input
+                            value={newNoteTitle}
+                            onChange={e => setNewNoteTitle(e.target.value)}
+                            placeholder="Title (optional)"
+                        />
+                        <Textarea
+                            value={newNoteContent}
+                            onChange={e => setNewNoteContent(e.target.value)}
+                            placeholder="Jot down a quick note..."
+                            className="h-32"
+                        />
+                        <div className="flex gap-2">
+                           <Button type="button" variant="outline" size="icon" onClick={getCameraPermission}>
+                            <Camera className="h-4 w-4" />
+                           </Button>
+                           <Button type="button" variant="outline" size="icon" disabled>
+                            <Mic className="h-4 w-4" />
+                           </Button>
+                           <Button type="submit" className="w-full">
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add Entry
+                          </Button>
+                        </div>
+                    </form>
+                  )}
               </CardContent>
           </Card>
           <div className="md:col-span-2">
@@ -148,7 +239,7 @@ export default function TodoNotesClient() {
                                 <CardTitle className="flex justify-between items-start">
                                     {note.title}
                                     <div className="flex items-center gap-1 opacity-0 group-hover/note:opacity-100 transition-opacity">
-                                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleSummarize(note.content)} disabled={isSummaryPending}>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleSummarize(note.content)} disabled={isSummaryPending || !note.content}>
                                         <BrainCircuit className="h-4 w-4" />
                                       </Button>
                                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteNote(note.id)}>
@@ -156,7 +247,12 @@ export default function TodoNotesClient() {
                                       </Button>
                                     </div>
                                 </CardTitle>
-                                {note.content && <CardDescription className="whitespace-pre-wrap">{note.content}</CardDescription>}
+                                {note.imageUrl && (
+                                    <div className="mt-2">
+                                        <Image src={note.imageUrl} alt={note.title} width={400} height={300} className="rounded-md w-full h-auto" />
+                                    </div>
+                                )}
+                                {note.content && <CardDescription className="whitespace-pre-wrap pt-2">{note.content}</CardDescription>}
                             </CardHeader>
                               <CardContent className="space-y-3 flex-grow flex flex-col">
                                   {note.todos.length > 0 && (
@@ -215,6 +311,9 @@ export default function TodoNotesClient() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <canvas ref={canvasRef} className="hidden"></canvas>
     </>
   );
 }
+
+    
