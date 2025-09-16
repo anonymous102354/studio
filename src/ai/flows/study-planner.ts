@@ -11,12 +11,43 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const fetchUrlContent = ai.defineTool(
+  {
+    name: 'fetchUrlContent',
+    description: 'Fetches the text content from a given URL. Use this tool if a URL is provided instead of syllabus text.',
+    inputSchema: z.object({
+      url: z.string().url().describe('The URL to fetch content from.'),
+    }),
+    outputSchema: z.string(),
+  },
+  async ({url}) => {
+    try {
+      // Dynamically import node-fetch
+      const fetch = (await import('node-fetch')).default;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch URL: ${response.statusText}`);
+      }
+      // This is a simplified text extraction. For production, a more robust
+      // library like Cheerio would be needed to parse HTML.
+      const text = await response.text();
+      return text.replace(/<[^>]*>/g, ' ').replace(/\s\s+/g, ' ').trim();
+    } catch (error) {
+      console.error("Error fetching URL content:", error);
+      return "Failed to retrieve content from the URL.";
+    }
+  }
+);
+
+
 const StudyPlannerInputSchema = z.object({
   syllabus: z
     .string()
+    .optional()
     .describe(
       'The syllabus content provided by the user. This can be a simple list of topics or a more detailed document.'
     ),
+  sourceUrl: z.string().url().optional().describe('A URL to an article or page to use as the syllabus content.'),
   examDate: z.string().optional().describe('The final exam date in YYYY-MM-DD format. If provided, all tasks should be scheduled before this date.'),
   dailyStudyTime: z.number().optional().describe('The number of minutes the user can study per day. This should be used to distribute tasks realistically.'),
   prioritySubjects: z.string().optional().describe('A comma-separated list of subjects that the user wants to prioritize.'),
@@ -58,9 +89,10 @@ const prompt = ai.definePrompt({
   name: 'studyPlannerPrompt',
   input: {schema: StudyPlannerInputSchema},
   output: {schema: StudyPlannerOutputSchema},
-  prompt: `You are an expert academic advisor. Your role is to take a syllabus and user preferences to create a structured study plan.
+  tools: [fetchUrlContent],
+  prompt: `You are an expert academic advisor. Your role is to take syllabus content (either from text or a URL) and user preferences to create a structured study plan.
 
-Analyze the provided syllabus content and create a hierarchical study plan structured as: Subjects -> Topics -> Subtopics.
+If a URL is provided in 'sourceUrl', use the 'fetchUrlContent' tool to get the syllabus content. Otherwise, use the 'syllabus' text.
 
 **User Preferences:**
 *   Today's Date: ${new Date().toISOString().split('T')[0]}
@@ -81,7 +113,7 @@ Analyze the provided syllabus content and create a hierarchical study plan struc
 
 Return the response as a JSON object containing an array of subjects, which in turn contain arrays of topics and subtopics.
 
-**Syllabus Content:**
+**Syllabus Content (use if 'sourceUrl' is not provided):**
 {{{syllabus}}}
 `,
 });

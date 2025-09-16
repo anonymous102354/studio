@@ -17,7 +17,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, CheckSquare, BookCopy, Layers, Link as LinkIcon } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -58,6 +58,7 @@ export default function StudyOSClient() {
   const { toast } = useToast();
   
   const [syllabusText, setSyllabusText] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
   const [examDate, setExamDate] = useState<Date | undefined>();
   const [dailyStudyTime, setDailyStudyTime] = useState<number>(60);
   const [prioritySubjects, setPrioritySubjects] = useState('');
@@ -76,6 +77,7 @@ export default function StudyOSClient() {
         const reader = new FileReader();
         reader.onload = (e) => {
           setSyllabusText(e.target?.result as string);
+          setSourceUrl(''); // Clear URL if a file is uploaded
         };
         reader.readAsText(file);
       } else {
@@ -89,10 +91,10 @@ export default function StudyOSClient() {
   };
 
   const generatePlan = () => {
-    if (!syllabusText.trim()) {
+    if (!syllabusText.trim() && !sourceUrl.trim()) {
         toast({
-            title: 'Syllabus is empty',
-            description: 'Please add some syllabus content to generate a plan.',
+            title: 'No content provided',
+            description: 'Please paste syllabus content, upload a file, or provide a URL.',
             variant: 'destructive',
         });
         return;
@@ -101,6 +103,7 @@ export default function StudyOSClient() {
       try {
         const result = await studyPlanner({ 
             syllabus: syllabusText,
+            sourceUrl: sourceUrl,
             examDate: examDate ? format(examDate, 'yyyy-MM-dd') : undefined,
             dailyStudyTime: dailyStudyTime,
             prioritySubjects: prioritySubjects,
@@ -188,18 +191,49 @@ export default function StudyOSClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>AI-Powered Syllabus Planner</CardTitle>
-                    <CardDescription>Upload your syllabus or paste it below, set your preferences, and let AI break it down into manageable tasks.</CardDescription>
+                    <CardDescription>Upload, paste, or link to your syllabus, set your preferences, and let AI break it down into manageable tasks.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid md:grid-cols-3 gap-4 items-start">
                       <div className="md:col-span-2 grid gap-2">
+                        <Label htmlFor="source-url">Source URL</Label>
+                         <div className="flex gap-2">
+                          <div className="relative flex-grow">
+                             <LinkIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                             <Input 
+                                id="source-url"
+                                placeholder="https://example.com/syllabus"
+                                value={sourceUrl}
+                                onChange={(e) => {
+                                  setSourceUrl(e.target.value)
+                                  if (e.target.value) setSyllabusText(''); // Clear text if URL is being typed
+                                }}
+                                className="pl-8"
+                              />
+                          </div>
+                        </div>
+
+                        <div className="relative my-2">
+                          <div className="absolute inset-0 flex items-center">
+                            <span className="w-full border-t" />
+                          </div>
+                          <div className="relative flex justify-center text-xs uppercase">
+                            <span className="bg-background px-2 text-muted-foreground">
+                              Or
+                            </span>
+                          </div>
+                        </div>
+
                         <Label htmlFor="syllabus-text">Syllabus Content</Label>
                         <Textarea 
                           id="syllabus-text"
-                          placeholder="Paste your syllabus here, or upload a file."
+                          placeholder="Paste your syllabus here..."
                           value={syllabusText}
-                          onChange={(e) => setSyllabusText(e.target.value)}
-                          className="h-32"
+                          onChange={(e) => {
+                             setSyllabusText(e.target.value)
+                             if (e.target.value) setSourceUrl(''); // Clear URL if text is being typed
+                          }}
+                          className="h-24"
                         />
                          <Button variant="outline" asChild className="w-fit">
                             <label htmlFor="syllabus-upload" className="cursor-pointer">
@@ -254,7 +288,7 @@ export default function StudyOSClient() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                        <Button onClick={generatePlan} disabled={isPending || !syllabusText.trim()}>
+                        <Button onClick={generatePlan} disabled={isPending || (!syllabusText.trim() && !sourceUrl.trim())}>
                             <BrainCircuit className="mr-2 h-4 w-4" />
                             {isPending ? 'Generating Plan...' : 'Generate Plan'}
                         </Button>
