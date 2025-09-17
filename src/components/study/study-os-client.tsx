@@ -2,6 +2,7 @@
 
 
 
+
 'use client';
 
 import { useState, useTransition } from 'react';
@@ -114,7 +115,7 @@ export default function StudyOSClient() {
       } else {
         toast({
           title: 'Unsupported File Type',
-          description: 'Please upload a .txt file for now.',
+          description: `Reading from '${file.type}' is not yet supported. Please use a .txt file for now.`,
           variant: 'destructive',
         });
       }
@@ -351,8 +352,8 @@ export default function StudyOSClient() {
                          <Button variant="outline" asChild className="w-fit">
                             <label htmlFor="syllabus-upload" className="cursor-pointer">
                                 <Upload className="mr-2 h-4 w-4" />
-                                Upload (.txt)
-                                <input id="syllabus-upload" type="file" className="sr-only" onChange={handleFileUpload} accept=".txt" />
+                                Upload File
+                                <input id="syllabus-upload" type="file" className="sr-only" onChange={handleFileUpload} accept=".txt,.pdf,.docx" />
                             </label>
                         </Button>
                       </div>
@@ -685,3 +686,4 @@ export default function StudyOSClient() {
     
 
     
+
