@@ -118,42 +118,18 @@ Return the response as a JSON object containing an array of subjects, which in t
 `,
 });
 
-// A function to flatten the structured plan into a list of tasks for the UI
-function flattenPlan(plan: StudyPlannerOutput): { tasks: any[] } {
-  const tasks: any[] = [];
-  plan.subjects.forEach(subject => {
-    subject.topics.forEach(topic => {
-      topic.subtopics.forEach(subtopic => {
-        tasks.push({
-          ...subtopic,
-          subject: subject.title,
-          topic: topic.title,
-          title: subtopic.title,
-        });
-      });
-    });
-  });
-  return { tasks };
-}
-
-
 const studyPlannerFlow = ai.defineFlow(
   {
     name: 'studyPlannerFlow',
     inputSchema: StudyPlannerInputSchema,
-    // The flow's public output will be the flattened list of tasks.
-    // The structured plan is an internal detail of the prompt.
-    outputSchema: z.object({
-        tasks: z.array(z.any())
-    }),
+    outputSchema: StudyPlannerOutputSchema,
   },
   async input => {
     // The prompt returns a structured plan.
-    const {output: structuredPlan} = await prompt(input);
-    if (!structuredPlan) {
-        return {tasks: []}
+    const {output} = await prompt(input);
+    if (!output) {
+        throw new Error('Could not generate a plan.');
     }
-    // We flatten the plan for easier consumption by the current UI.
-    return flattenPlan(structuredPlan);
+    return output;
   }
 );

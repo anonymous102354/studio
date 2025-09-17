@@ -3,6 +3,7 @@
 
 
 
+
 'use client';
 
 import { useState, useTransition } from 'react';
@@ -73,6 +74,26 @@ export type Task = {
 export type Flashcard = z.infer<typeof FlashcardSchema>;
 export type QuestionAnswer = z.infer<typeof QuestionAnswerSchema>;
 
+// A function to flatten the structured plan from the AI into a list of tasks
+function flattenPlan(plan: any): Task[] {
+  const tasks: Task[] = [];
+  plan.subjects.forEach((subject: any) => {
+    subject.topics.forEach((topic: any) => {
+      topic.subtopics.forEach((subtopic: any) => {
+        tasks.push({
+          ...subtopic,
+          subject: subject.title,
+          topic: topic.title,
+          title: subtopic.title,
+          id: `task-${Date.now()}-${Math.random()}`
+        });
+      });
+    });
+  });
+  return tasks;
+}
+
+
 export default function StudyOSClient() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
@@ -141,7 +162,7 @@ export default function StudyOSClient() {
             prioritySubjects: prioritySubjects,
             pacing: pacing,
         });
-        const newTasks = result.tasks.map(task => ({...task, id: `task-${Date.now()}-${Math.random()}`}))
+        const newTasks = flattenPlan(result);
         setTasks(prev => [...prev, ...newTasks]);
       } catch (error) {
         console.error('Error generating study plan:', error);
@@ -682,8 +703,3 @@ export default function StudyOSClient() {
     </>
   );
 }
-
-    
-
-    
-
