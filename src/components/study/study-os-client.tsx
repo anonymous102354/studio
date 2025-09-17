@@ -1,5 +1,6 @@
 
 
+
 'use client';
 
 import { useState, useTransition } from 'react';
@@ -49,6 +50,12 @@ export const QuestionAnswerSchema = z.object({
     answer: z.string(),
 });
 
+export type Resource = {
+  id: string;
+  url: string;
+  title: string;
+  type: 'youtube' | 'pdf' | 'web' | 'file';
+}
 
 export type Task = {
   id: string;
@@ -58,6 +65,7 @@ export type Task = {
   dueDate: string;
   completed: boolean;
   estimatedTime?: number;
+  resources?: Resource[];
 };
 
 export type Flashcard = z.infer<typeof FlashcardSchema>;
@@ -672,5 +680,7 @@ export default function StudyOSClient() {
     </>
   );
 }
+
+    
 
     
