@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Flame, ShieldCheck, Star, BookOpen, Brain, Zap, Award } from "lucide-react";
+import { Flame, ShieldCheck, Star, BookOpen, Brain, Zap, Award, Target, Landmark, Dna, BookMarked } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 const level = 5;
@@ -18,6 +18,14 @@ const badges: { icon: LucideIcon, title: string, description: string }[] = [
   { icon: Zap, title: "AI Enthusiast", description: "Used 5 different AI features." },
   { icon: Award, title: "Topic Titan", description: "Mastered your first subject." },
 ];
+
+const subjects: { name: string, mastery: number, icon: LucideIcon }[] = [
+    { name: 'Algebra', mastery: 75, icon: Brain },
+    { name: 'World History', mastery: 50, icon: Landmark },
+    { name: 'Biology', mastery: 90, icon: Dna },
+    { name: 'English Literature', mastery: 65, icon: BookMarked },
+];
+
 
 export default function GamificationPage() {
   return (
@@ -74,6 +82,26 @@ export default function GamificationPage() {
             </div>
         </CardContent>
       </Card>
+
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight mb-4">Subject Mastery</h2>
+        <div className="grid gap-6 md:grid-cols-2">
+            {subjects.map((subject) => (
+                <Card key={subject.name}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-base font-medium flex items-center gap-2">
+                            <subject.icon className="h-5 w-5 text-muted-foreground" />
+                            {subject.name}
+                        </CardTitle>
+                        <span className="text-sm font-bold">{subject.mastery}%</span>
+                    </CardHeader>
+                    <CardContent>
+                        <Progress value={subject.mastery} className="h-2" />
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+      </div>
 
       <div>
         <h2 className="text-2xl font-bold tracking-tight mb-4">Badges Earned</h2>
