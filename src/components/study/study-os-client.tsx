@@ -20,7 +20,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BrainCircuit, Plus, Trash2, Upload, Clock, BookCopy, Layers, Link as LinkIcon, FileText, HelpCircle, Lightbulb } from 'lucide-react';
+import { BrainCircuit, Plus, Trash2, Upload, Clock, BookCopy, Layers, Link as LinkIcon, FileText, HelpCircle, Lightbulb, Calendar as CalendarIconLucide } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Calendar } from '../ui/calendar';
@@ -444,10 +444,18 @@ export default function StudyOSClient() {
             <Card>
                 <CardHeader>
                     <CardTitle>Your Study Plan</CardTitle>
-                    <CardDescription>Here are your generated and manually added tasks. Tag and organize them as you see fit.</CardDescription>
+                    <CardDescription>Here are your generated and manually added tasks. Click the button below to sync with your calendar.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
+                        {tasks.length > 0 && (
+                            <div className="flex justify-end">
+                                <Button variant="outline" onClick={() => toast({ title: "Coming Soon!", description: "Google Calendar sync will be available in a future update."})}>
+                                    <CalendarIconLucide className="mr-2 h-4 w-4" />
+                                    Sync to Google Calendar
+                                </Button>
+                            </div>
+                        )}
                         {tasks.length === 0 && !isPending && (
                             <p className="text-sm text-muted-foreground text-center py-10">Your study plan is empty. Generate one from a syllabus or add tasks manually.</p>
                         )}
@@ -664,3 +672,5 @@ export default function StudyOSClient() {
     </>
   );
 }
+
+    
