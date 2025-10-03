@@ -1,0 +1,164 @@
+{
+  "appName": "LifeOS",
+  "appDescription": "A personal operating system to organize your studies, productivity, and personal growth, powered by AI.",
+  "designSystem": {
+    "framework": "Next.js with React",
+    "uiComponents": "shadcn/ui",
+    "styling": "Tailwind CSS",
+    "theming": {
+      "baseColor": "neutral",
+      "primary": "hsl(240 5.9% 10%)",
+      "accent": "hsl(174 45% 51%)",
+      "fontFamily": "Inter"
+    }
+  },
+  "coreFeatures": [
+    {
+      "name": "Dashboard",
+      "description": "The central hub of the application, providing an at-a-glance view of key metrics and quick access to all trackers.",
+      "ui": {
+        "components": [
+          "Welcome card with a real-time clock",
+          "Progress bars for focus sessions and daily tasks",
+          "A grid of cards linking to all available trackers, grouped by category"
+        ]
+      }
+    },
+    {
+      "name": "AI Chat Assistant",
+      "description": "A conversational AI for study help, productivity coaching, and daily reflections.",
+      "ui": {
+        "components": [
+          "Chat interface with user and assistant messages",
+          "Avatar for user and AI",
+          "Input field and send button",
+          "Loading indicator while AI is responding"
+        ]
+      },
+      "backend": {
+        "flow": "aiChatAssistant"
+      }
+    },
+    {
+      "name": "Study OS",
+      "description": "An all-in-one command center for effective learning with AI-powered tools.",
+      "ui": {
+        "tabs": [
+          "Planner",
+          "Flashcards",
+          "Practice Questions",
+          "Study Modes (Planned)",
+          "Progress (Planned)"
+        ],
+        "planner": {
+          "description": "Break down syllabus content from text, a URL, or a file into a manageable study plan.",
+          "components": [
+            "Textarea for syllabus input",
+            "Input for source URL",
+            "File upload button for .txt files",
+            "Inputs for exam date, daily study time, priority subjects, and pacing",
+            "Buttons to trigger AI plan generation and other AI tools (summarize, explain concept)",
+            "A list of tasks with checkboxes, due dates, priority, and subject badges",
+            "'Sync to Google Calendar' button (placeholder)"
+          ]
+        },
+        "flashcards": {
+          "description": "Generate and review flashcards from syllabus content.",
+          "components": [
+            "Button to generate flashcards from syllabus",
+            "Accordion view to show flashcard fronts and reveal backs"
+          ]
+        },
+        "practiceQuestions": {
+          "description": "Generate practice questions with answers to test knowledge.",
+          "components": [
+            "Button to generate questions from syllabus",
+            "Accordion view to show questions and reveal answers"
+          ]
+        }
+      },
+      "backend": {
+        "flows": [
+          "studyPlanner",
+          "generateFlashcards",
+          "generateQuestions",
+          "summarizeNote",
+          "explainConcept"
+        ],
+        "tools": ["fetchUrlContent"]
+      },
+      "plannedFeatures": [
+        "Full PDF and DOCX parsing for syllabus import",
+        "Anki deck export",
+        "Notion page export",
+        "Readwise integration for highlights",
+        "Ability to add and manage resource links (YouTube, PDF, web) for each task"
+      ]
+    },
+    {
+      "name": "To-Do & Notes",
+      "description": "A simple space to organize tasks and jot down thoughts, with support for images and checklists.",
+      "ui": {
+        "components": [
+          "Form to create a new note with title, content, and image capture",
+          "Camera integration to add photos to notes",
+          "A scrollable list of notes",
+          "Checklists within each note card",
+          "AI summarization for long notes"
+        ]
+      },
+      "backend": {
+        "flow": "summarizeNote"
+      }
+    },
+    {
+      "name": "Focus Tracker",
+      "description": "Utilize the Pomodoro Technique to enhance productivity.",
+      "ui": {
+        "components": [
+          "Circular progress timer displaying remaining time",
+          "Digital clock readout",
+          "Buttons to start, pause, and reset the timer",
+          "Counter for completed sessions"
+        ]
+      }
+    },
+    {
+      "name": "Mood Insights",
+      "description": "Track daily mood and get AI-generated reflections on emotional trends.",
+      "ui": {
+        "components": [
+          "Mood selection buttons with icons (Happy, Sad, etc.)",
+          "A history log of mood entries",
+          "Button to generate AI insights based on history",
+          "Display area for AI-generated insights"
+        ]
+      },
+      "backend": {
+        "flow": "getMoodInsights"
+      }
+    },
+    {
+      "name": "Gamification",
+      "description": "Track achievements, streaks, and subject mastery to make learning more engaging.",
+      "ui": {
+        "components": [
+          "Cards for current Level, XP, and Study Streak",
+          "Progress bar for XP to next level",
+          "A section for Subject Mastery with progress bars for each subject",
+          "A grid of earned badges with icons and descriptions"
+        ]
+      }
+    }
+  ],
+  "navigation": {
+    "type": "Collapsible Sidebar",
+    "items": "Dynamically generated from `src/lib/constants.ts`",
+    "behavior": "Collapses to icon-only on desktop, becomes a slide-out sheet on mobile."
+  },
+  "genericComponents": {
+    "appLauncher": "A searchable command palette to quickly navigate to any tracker/app.",
+    "header": "Contains the App Launcher, DND toggle, Streak/XP counters, and Theme Toggle.",
+    "trackerPlaceholderPage": "A generic page for trackers that are planned but not yet implemented."
+  }
+}
